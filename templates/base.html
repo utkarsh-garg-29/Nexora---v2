@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Nexora{% endblock %} | Nexora</title>
+  <link rel="stylesheet" href="{{ css_url }}">
+</head>
+<body class="{% block page_class %}{% endblock %}">
+  <nav class="nav">
+    <a class="brand" href="/">Nexora</a>
+    <div class="nav-links">
+      {% if user %}
+        <a href="/analyze" {% if request.url.path == '/analyze' %}class="active"{% endif %}>New analysis</a>
+        <a href="/history" {% if request.url.path == '/history' %}class="active"{% endif %}>History</a>
+        <a href="/progress" {% if request.url.path == '/progress' %}class="active"{% endif %}>Progress</a>
+        <span class="muted small">{{ user.name }}</span>
+        <form method="post" action="/logout"><button class="link-btn" type="submit">Log out</button></form>
+      {% else %}
+        <a href="/login">Log in</a>
+        <a href="/signup">Sign up</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

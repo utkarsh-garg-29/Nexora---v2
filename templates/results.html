@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Your results{% endblock %}
+
+{% macro tier_color(tier) -%}
+{{ {"mass": "#3b82f6", "mid": "#8b5cf6", "top": "#f59e0b"}.get(tier, "#64748b") }}
+{%- endmacro %}
+
+{% block content %}
+<h1 class="grad">Your placement readiness</h1>
+<p class="lead">
+  Scored for {{ p.primary_domain }}{% if p.secondary_domain %} and {{ p.secondary_domain }}{% endif %}
+  · saved {{ p.created_at.strftime("%d %b %Y, %H:%M") }} UTC
+</p>
+
+<!-- ============ score ============ -->
+<div class="score-box" style="border-color: {{ meta.color }}; background: linear-gradient(135deg, {{ meta.color }}22, {{ meta.color }}11);">
+  <div class="score-num" style="color: {{ meta.color }}">{{ p.score }}</div>
+  <div class="score-sub">out of 100</div>
+  <div class="score-label" style="color: {{ meta.color }}">{{ meta.label }}</div>
+  <div class="score-msg">{{ meta.msg }}</div>
+</div>
+
+<h3>Score breakdown</h3>
+{% for key, label in breakdown_rows %}
+  {% set comp = p.breakdown.get(key, {}) %}
+  {% set sc = comp.get("score", 0) %}
+  {% set mx = comp.get("max", 0) %}
+  {% set is_pen = (key == "backlogs") %}
+  {% set denom = 15 if mx == 0 else mx %}
+  {% set pct = [ (sc|abs) / denom * 100, 100 ]|min %}
+  <div class="bar-row">
+    <div class="bar-head">
+      <span>{{ label }}</span>
+      <b style="color: {{ '#ef4444' if is_pen else '#a78bfa' }}">
+        {% if is_pen %}-{{ sc|abs }}{% else %}{{ sc }}/{{ mx }}{% endif %}
+      </b>
+    </div>
+    <div class="bar"><div style="width: {{ '%.0f'|format(pct) }}%; background: {{ '#ef4444' if is_pen else '#a78bfa' }}"></div></div>
+    <div class="bar-reason">{{ comp.get("reason", "") }}</div>
+  </div>
+{% endfor %}
+
+<hr>
+
+<!-- ============ eligible ============ -->
+<h2>Companies you are eligible for</h2>
+{% if p.eligible %}
+  <div class="company-grid">
+    {% for c in p.eligible %}
+      {% set tc = tier_color(c.tier) %}
+      <div class="company" style="border-color: {{ tc }}55; border-left-color: {{ tc }}">
+        <div class="name">{{ c.name }}</div>
+        <div class="tier" style="color: {{ tc }}">{{ tier_labels.get(c.tier, c.tier) }}</div>
+        <div class="pay">₹{{ c.package_lpa }} LPA</div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert">No companies match your current profile right now.</div>
+  <p><b>Why:</b></p>
+  <ul>
+    {% if p.backlogs >= 1 %}<li>You have {{ p.backlogs }} active backlog{{ 's' if p.backlogs != 1 else '' }}. Most companies require zero.</li>{% endif %}
+    {% if p.cgpa < 6.0 %}<li>Your CGPA is {{ p.cgpa }}. Most companies need at least 6.0.</li>{% endif %}
+    {% if p.backlogs == 0 and p.cgpa >= 6.0 %}<li>Your skills or goal don't line up with any company's requirements yet. Add skills or lower your target.</li>{% endif %}
+  </ul>
+  <p><b>What to do next:</b></p>
+  <ul>
+    {% if p.backlogs > 0 %}<li>Clear your backlogs first. This is the top priority.</li>{% endif %}
+    {% if p.cgpa < 6.0 %}<li>Raise your CGPA to at least 6.0 (you have {{ p.cgpa }}).</li>{% endif %}
+    {% if p.backlogs == 0 and p.cgpa >= 6.0 %}<li>Review the skills and action plan below.</li>{% endif %}
+  </ul>
+{% endif %}
+
+<hr>
+
+<!-- ============ stretch ============ -->
+<h2>Stretch targets</h2>
+{% if p.stretch %}
+  {% for c in p.stretch %}
+    {% set tc = tier_color(c.tier) %}
+    <div class="company" style="border-left-color: {{ tc }}; margin-bottom: 0.8rem">
+      <div class="row">
+        <div class="name">{{ c.name }}</div>
+        <div class="pay amber">₹{{ c.package_lpa }} LPA</div>
+      </div>
+      {% for m in c.missing %}<div class="miss">→ {{ m }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="note info">No stretch targets found for your goal.</div>
+{% endif %}
+
+<hr>
+
+<!-- ============ skills gap ============ -->
+<h2>Top skills to learn next</h2>
+{% if p.skills_gap %}
+  <div class="skill-grid">
+    {% for s in p.skills_gap %}
+      <div class="skill-card"><span class="rank">#{{ loop.index }}</span>{{ s|title }}</div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="note">You already have all key skills for your goal.</div>
+{% endif %}
+
+<hr>
+
+<!-- ============ action plan ============ -->
+<h2>Your action plan</h2>
+<div class="plan">{{ p.action_plan }}</div>
+
+<hr>
+
+<!-- ============ dream company tracker ============ -->
+<h2 id="dream">Dream company tracker</h2>
+
+{% if closest %}
+  <h3>Companies you are closest to</h3>
+  <div class="skill-grid">
+    {% for g in closest %}
+      {% set tc = tier_color(g.tier) %}
+      <div class="company" style="text-align:center; border-color: {{ tc }}55; border-left: 1px solid {{ tc }}55; border-top: 3px solid {{ tc }}">
+        <div class="name">{{ g.name }}</div>
+        <div class="pay">₹{{ g.package_lpa }} LPA</div>
+        <div class="miss" style="color:#ef4444">{{ g.missing|length }} thing{{ 's' if g.missing|length != 1 else '' }} missing</div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<h3>Pick your dream company</h3>
+<form method="get" action="/results/{{ p.id }}#dream" style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:flex-end">
+  <div style="flex:1; min-width:200px">
+    <label for="dream-select">Which company do you dream of?</label>
+    <select id="dream-select" name="dream">
+      <option value="">Choose a company</option>
+      {% for n in company_names %}
+        <option value="{{ n }}" {% if n == dream %}selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn small" type="submit">Check my gap</button>
+</form>
+
+{% if dream_gap %}
+  {% if dream_eligible %}
+    <div class="note">You are already eligible for {{ dream }}. Apply now.</div>
+  {% else %}
+    <div class="grid-2" style="margin-top:1rem">
+      <div>
+        <b>What you already have</b>
+        <div style="margin-top:0.5rem">
+          {% for item in dream_gap.you_have %}<div class="have">{{ item }}</div>
+          {% else %}<p class="muted small">Nothing meets the requirements yet.</p>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <b>What you still need</b>
+        <div style="margin-top:0.5rem">
+          {% for item in dream_gap.missing %}<div class="need">{{ item }}</div>
+          {% else %}<p class="muted small">Nothing missing.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% elif dream %}
+  <div class="alert" style="margin-top:1rem">We couldn't find "{{ dream }}" in the company list.</div>
+{% endif %}
+
+<hr>
+<div style="display:flex; gap:0.8rem; flex-wrap:wrap">
+  <a class="btn small" href="/analyze">Run a new analysis</a>
+  <a class="btn small ghost" href="/history">All results</a>
+  <a class="btn small ghost" href="/progress">Progress</a>
+</div>
+{% endblock %}

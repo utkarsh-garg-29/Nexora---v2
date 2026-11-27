@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}New analysis{% endblock %}
+{% block page_class %}wide{% endblock %}
+{% block content %}
+{% macro num(id, label, min, max, step, value) %}
+<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <div class="stepper">
+    <button type="button" class="step-btn" data-dir="-1" aria-label="Decrease {{ label }}">&minus;</button>
+    <input id="{{ id }}" type="number" name="{{ id }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" value="{{ value }}" required>
+    <button type="button" class="step-btn" data-dir="1" aria-label="Increase {{ label }}">+</button>
+  </div>
+</div>
+{% endmacro %}
+<h1 class="grad">Where do you stand?</h1>
+<p class="lead">Enter your profile and see your placement readiness before placement season hits.</p>
+
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+<form class="flat-form" method="post" action="/analyze">
+  <div class="form-grid">
+
+    <!-- ===== left column: numbers, goal, domain ===== -->
+    <div class="col-left">
+      <p class="section-title">Academic profile</p>
+      <div class="grid-2">
+        {{ num("cgpa", "CGPA", 0, 10, 0.1, values.get("cgpa") or "7.0") }}
+        {{ num("backlogs", "Active backlogs", 0, 20, 1, values.get("backlogs") or 0) }}
+        {{ num("projects", "Projects completed", 0, 20, 1, values.get("projects") or 0) }}
+        {{ num("internships", "Internships done", 0, 10, 1, values.get("internships") or 0) }}
+      </div>
+
+      <p class="section-title">Placement goal</p>
+      <div class="field">
+        <label for="goal">What is your target?</label>
+        <select id="goal" name="goal">
+          {% for g in goals %}
+            <option value="{{ g }}" {% if values.get('goal') == g %}selected{% endif %}>{{ g }} ({{ goal_help[g] }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <p class="section-title">Target domain</p>
+      <p class="muted small" style="margin:0 0 0.6rem">Your score is judged relative to your domain, so pick honestly.</p>
+      <div class="field">
+        <label for="primary_domain">Primary domain</label>
+        <select id="primary_domain" name="primary_domain">
+          {% for d in domains %}
+            <option value="{{ d }}" {% if values.get('primary_domain') == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="secondary_domain">Secondary domain (optional)</label>
+        <select id="secondary_domain" name="secondary_domain">
+          <option value="None">None</option>
+          {% for d in domains %}
+            <option value="{{ d }}" {% if values.get('secondary_domain') == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- ===== right column: skills ===== -->
+    <div class="col-right">
+      <p class="section-title">Technical skills</p>
+      <p class="muted small" style="margin:0">Select all that apply</p>
+      {% for category, items in skill_categories.items() %}
+        <p class="skill-cat">{{ category }}</p>
+        <div class="chips">
+          {% for skill in items %}
+            <label class="chip">
+              <input type="checkbox" name="skills" value="{{ skill }}" {% if skill in (values.get('skills') or []) %}checked{% endif %}>
+              <span>{{ skill }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="submit-row">
+    <button class="btn" type="submit">Analyze my profile</button>
+    <span class="muted small">Scoring and your action plan take a few seconds.</span>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".stepper").forEach(function (box) {
+    var input = box.querySelector("input");
+    box.querySelectorAll(".step-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn.dataset.dir === "1") { input.stepUp(); } else { input.stepDown(); }
+        input.focus();
+      });
+    });
+  });
+</script>
+{% endblock %}

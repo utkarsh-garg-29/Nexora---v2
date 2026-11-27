@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Progress{% endblock %}
+{% block content %}
+<h1 class="grad">Your progress</h1>
+<p class="lead">Your readiness score across every analysis. Add a project or internship, run it again, and watch the line move.</p>
+
+{% if points|length >= 2 %}
+  <div class="stats">
+    <div class="stat"><div class="v">{{ points[-1].score }}</div><div class="k">Latest score</div></div>
+    <div class="stat"><div class="v">{{ best }}</div><div class="k">Best score</div></div>
+    <div class="stat">
+      <div class="v" style="color: {{ '#22c55e' if change > 0 else '#ef4444' if change < 0 else '#94a3b8' }}">{{ "%+d"|format(change) }}</div>
+      <div class="k">Since your first analysis</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chart-box"><canvas id="chart" aria-label="Line chart of your readiness score over time" role="img"></canvas></div>
+  </div>
+{% elif points|length == 1 %}
+  <div class="card empty">
+    <p>You have one result so far (score {{ points[0].score }}). Run a second analysis to start seeing a trend.</p>
+    <a class="btn small" href="/analyze">Run another analysis</a>
+  </div>
+{% else %}
+  <div class="card empty">
+    <p>No results yet. Your first analysis starts the chart.</p>
+    <a class="btn small" href="/analyze">Analyze my profile</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if points|length >= 2 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const points = {{ points|tojson }};
+  new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+      labels: points.map(p => p.label),
+      datasets: [{
+        label: "Readiness score",
+        data: points.map(p => p.score),
+        borderColor: "#a78bfa",
+        backgroundColor: "#a78bfa33",
+        pointBackgroundColor: "#60a5fa",
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: {
+        y: { min: 0, max: 100, ticks: { color: "#94a3b8" }, grid: { color: "#2a2a4a" } },
+        x: { ticks: { color: "#94a3b8" }, grid: { color: "#2a2a4a" } }
+      },
+      plugins: { legend: { display: false } },
+      onClick: (evt, els) => { if (els.length) window.location = "/results/" + points[els[0].index].id; }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h1 class="grad">Your results</h1>
+<p class="lead">Every analysis you have run, newest first.</p>
+
+{% if predictions %}
+  <div class="card table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Score</th><th>Goal</th><th>Domain</th><th>CGPA</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for p in predictions %}
+          {% set m = score_meta(p.score) %}
+          <tr>
+            <td>{{ p.created_at.strftime("%d %b %Y, %H:%M") }}</td>
+            <td><span class="pill" style="background: {{ m.color }}22; color: {{ m.color }}">{{ p.score }}</span></td>
+            <td>{{ p.goal }}</td>
+            <td class="muted">{{ p.primary_domain.split(" (")[0] }}</td>
+            <td>{{ p.cgpa }}</td>
+            <td><a href="/results/{{ p.id }}">Open</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty">
+    <p>You haven't run an analysis yet.</p>
+    <a class="btn small" href="/analyze">Analyze my profile</a>
+  </div>
+{% endif %}
+{% endblock %}

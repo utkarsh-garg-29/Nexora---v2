@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1 class="grad">Create account</h1>
+  <p class="lead">Save every analysis and watch your readiness score improve.</p>
+
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+  <form method="post" action="/signup">
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" type="text" name="name" value="{{ form.name or '' }}" autocomplete="name" required>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="password">Password (8+ characters)</label>
+      <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
+    </div>
+    <button class="btn" type="submit">Create account</button>
+  </form>
+  <p class="muted small" style="margin-top:1rem">Already have an account? <a href="/login">Log in</a></p>
+</div>
+{% endblock %}
